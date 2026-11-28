@@ -31,16 +31,18 @@ export const createInvoiceSchema = z.object({
   invoice_number: z.string().optional(),
   status: z.enum(['draft', 'sent', 'paid', 'overdue', 'cancelled']).optional(),
   issue_date: z.string().optional(),
-  due_date: z.string().optional().nullable(),
+  // Empty string from the date input means "no due date"
+  due_date: z.preprocess(v => (v === '' ? null : v), z.string().nullable().optional()),
   notes: z.string().optional().or(z.literal('')),
-  tax_rate: z.number().nonnegative().max(100).optional(),
-  discount: z.number().nonnegative().optional(),
+  // Postgres NUMERIC columns come back from Neon as strings ("7.50"), so coerce
+  tax_rate: z.coerce.number().nonnegative().max(100).optional(),
+  discount: z.coerce.number().nonnegative().optional(),
   currency: z.string().length(3).optional(),
   items: z.array(z.object({
-    description: z.string().min(1, 'Description required'),
-    quantity: z.number().positive('Quantity must be positive'),
-    unit_price: z.number().nonnegative('Price cannot be negative'),
-  })),
+    description: z.string().trim().min(1, 'Item description is required'),
+    quantity: z.coerce.number().positive('Quantity must be positive'),
+    unit_price: z.coerce.number().nonnegative('Price cannot be negative'),
+  })).min(1, 'Add at least one line item'),
 })
 
 export const updateInvoiceSchema = createInvoiceSchema.partial()

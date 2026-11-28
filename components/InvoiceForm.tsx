@@ -25,7 +25,12 @@ export default function InvoiceForm({ initial, editId }: Props) {
     discount: String(initial?.discount ?? 0),
     currency: initial?.currency || 'USD',
   })
-  const [items, setItems] = useState<InvoiceItem[]>(initial?.items?.length ? initial.items : [empty()])
+  const [items, setItems] = useState<InvoiceItem[]>(
+    initial?.items?.length
+      // DB NUMERIC values arrive as strings — normalise to numbers
+      ? initial.items.map(i => ({ ...i, quantity: Number(i.quantity), unit_price: Number(i.unit_price), amount: Number(i.amount) }))
+      : [empty()]
+  )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -60,13 +65,25 @@ export default function InvoiceForm({ initial, editId }: Props) {
     e.preventDefault()
     setSaving(true)
     setError('')
-    const body = { ...form, client_id: Number(form.client_id), tax_rate: Number(form.tax_rate), discount: Number(form.discount), status: asDraft ? 'draft' : form.status, items }
+    const body = {
+      ...form,
+      client_id: Number(form.client_id),
+      due_date: form.due_date || null,
+      tax_rate: Number(form.tax_rate),
+      discount: Number(form.discount),
+      status: asDraft ? 'draft' : form.status,
+      items: items.map(i => ({ description: i.description, quantity: Number(i.quantity), unit_price: Number(i.unit_price) })),
+    }
     const url = editId ? `/api/invoices/${editId}` : '/api/invoices'
     const method = editId ? 'PUT' : 'POST'
     const res = await apiFetch(url, { method, body: JSON.stringify(body) })
     const data = await res.json()
     setSaving(false)
-    if (!res.ok) { setError(data.error || 'Error saving invoice'); return }
+    if (!res.ok) {
+      const issue = Array.isArray(data.details) && data.details[0]
+      setError(issue ? `${data.error}: ${issue.path?.join('.') || ''} ${issue.message}`.trim() : (data.error || 'Error saving invoice'))
+      return
+    }
     router.push(`/invoices/${data.id || editId}`)
   }
 
