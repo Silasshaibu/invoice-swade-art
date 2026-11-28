@@ -84,7 +84,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const invoice = rows[0]
 
-  if (status === 'sent') {
+  // Email the client only when explicitly requested ("Mark as Sent" button), never on a plain save
+  if (status === 'sent' && parsed.data.send_email === true) {
     try {
       const userId = Number(auth.sub)
       const userRows = await sql`SELECT name, email, company_name, company_email, email_sent FROM users WHERE id = ${userId}`

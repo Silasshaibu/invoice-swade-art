@@ -32,7 +32,7 @@ export default function InvoiceDetailPage() {
   }
 
   const markStatus = async (status: string) => {
-    await apiFetch(`/api/invoices/${id}`, { method: 'PUT', body: JSON.stringify({ status }) })
+    await apiFetch(`/api/invoices/${id}`, { method: 'PUT', body: JSON.stringify({ status, send_email: status === 'sent' }) })
     load()
   }
 

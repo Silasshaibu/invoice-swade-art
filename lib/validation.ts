@@ -38,6 +38,8 @@ export const createInvoiceSchema = z.object({
   tax_rate: z.coerce.number().nonnegative().max(100).optional(),
   discount: z.coerce.number().nonnegative().optional(),
   currency: z.string().length(3).optional(),
+  // Only the "Mark as Sent" button sets this. Saving the form never emails the client.
+  send_email: z.boolean().optional(),
   items: z.array(z.object({
     description: z.string().trim().min(1, 'Item description is required'),
     quantity: z.coerce.number().positive('Quantity must be positive'),

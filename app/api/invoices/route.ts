@@ -96,8 +96,8 @@ export async function POST(req: NextRequest) {
     `
   }
 
-  // Send email notification if status is 'sent'
-  if (status === 'sent') {
+  // Email the client only when explicitly requested, never on a plain save
+  if (status === 'sent' && parsed.data.send_email === true) {
     try {
       const userRows = await sql`SELECT name, email, company_name, company_email, email_sent FROM users WHERE id = ${userId}`
       const clientRows = await sql`SELECT name, email, company FROM clients WHERE id = ${Number(client_id)}`
